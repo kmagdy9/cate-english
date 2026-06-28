@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CATE - حلول الهواء المتقدمة</title>
+    
+    <link rel="icon" type="image/png" href="Only CATE.png">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        /* --- CSS Variables --- */
+        :root {
+            --primary: #006F8F;
+            --primary-dark: #005a75;
+            --primary-light: #009ebf;
+            --accent-blue: #3b82f6;
+            --bg-body: #f8fafc;
+            --surface-color: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-md: 0 10px 30px rgba(0,0,0,0.08);
+            --shadow-glow: 0 8px 25px rgba(0, 111, 143, 0.25);
+            --accent-bg: rgba(0, 111, 143, 0.08);
+            --success: #10b981;
+            --dark-footer: #001f2b;
+            --gradient-text: linear-gradient(135deg, var(--text-main) 0%, var(--primary) 100%);
+            
+            --home-gradient: linear-gradient(135deg, rgba(0, 111, 143, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%);
+            
+            --c-maint: #009EC3;
+            --c-buy: #009EC3;
+            --c-install: #009EC3;
+            --c-rental: #009EC3;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Cairo', 'Outfit', 'Inter', sans-serif;
+            background-color: var(--bg-body); color: var(--text-main);
+            margin: 0; padding: 0; transition: background-color 0.4s ease, color 0.4s ease;
+            min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden;
+            position: relative; 
+        }
+
+        /* --- Top Announcement Bar --- */
+        .top-announcement {
+            background: #FFD100;
+            color: #1e293b;
+            text-align: center;
+            padding: 12px 15px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+            z-index: 1002;
+            flex-wrap: wrap;
+        }
+        .pulse-dot {
+            display: block; width: 10px; height: 10px; background: #ef4444; border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .top-bar-btn {
+            background: #1e293b; color: #FFD100; padding: 5px 20px; border-radius: 50px;
+            text-decoration: none; font-size: 0.85rem; transition: 0.3s;
+        }
+        .top-bar-btn:hover { background: #000; color: white; transform: translateY(-2px); }
+
+        /* --- Connected Gears Animation --- */
+        .gears-container {
+            position: fixed;
+            top: 0; right: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .gear-svg {
+            position: absolute;
+            fill: none; 
+            stroke: #009DC2; 
+            stroke-width: 15px; 
+            opacity: 0.08; 
+        }
+
+        @keyframes rotate-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes rotate-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+        .g-cluster-1-big { top: -120px; left: -120px; width: 650px; height: 650px; animation: rotate-cw 80s linear infinite; }
+        .g-cluster-1-small { top: 380px; left: 80px; width: 250px; height: 250px; animation: rotate-ccw 30s linear infinite; opacity: 0.1; }
+        .g-cluster-2-big { bottom: -100px; right: -100px; width: 500px; height: 500px; animation: rotate-ccw 60s linear infinite; }
+        .g-cluster-2-small { bottom: 250px; right: 180px; width: 200px; height: 200px; animation: rotate-cw 24s linear infinite; opacity: 0.1; }
+
+        /* --- Header Styles --- */
+        header { 
+            background-color: var(--surface-color); 
+            padding: 0 5%; 
+            display: flex; align-items: center; justify-content: space-between; 
+            position: sticky; top: 0; z-index: 1000; 
+            border-bottom: 1px solid var(--border-color); 
+            transition: all 0.3s ease; 
+            height: 90px;
+            overflow: visible;
+        }
+
+        header.header-scrolled {
+            background-color: var(--surface-color) !important;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border-bottom: none;
+            height: 90px;
+        }
+
+        /* --- Logo Settings --- */
+        .logo-area { 
+            position: relative;
+            display: flex; 
+            align-items: center; 
+            width: 300px; 
+            height: 100%;
+            cursor: pointer; 
+            z-index: 1100;
+        }
+
+        .cate-logo { 
+            position: absolute; 
+            top: -30px; 
+            right: 0;
+            height: 180px; 
+            width: auto;
+            object-fit: contain; 
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1)); 
+            transition: transform 0.3s ease;
+        }
+
+        .logo-area:hover .cate-logo { 
+            transform: scale(1.02); 
+        }
+
+        /* --- Main Navigation --- */
+        .main-nav { 
+            display: flex; 
+            gap: clamp(15px, 2vw, 30px); 
+            flex: 1;
+            justify-content: center;
+        }
+
+        .nav-link { 
+            text-decoration: none; 
+            color: var(--text-muted);
+            font-weight: 700; 
+            font-size: 1.05rem; 
+            transition: 0.3s; 
+            position: relative;
+            letter-spacing: 0.3px;
+        }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -5px; right: 0; background-color: var(--primary); transition: width 0.3s; border-radius: 2px; }
+        .nav-link:hover::after { width: 100%; }
+
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        
+        .atlas-container {
+            display: flex;
+            align-items: center;
+            cursor: pointer; 
+            transition: transform 0.3s;
+        }
+        .atlas-container:hover { transform: scale(1.05); }
+        
+        button { border: none; outline: none; cursor: pointer; font-family: inherit; transition: 0.3s; }
+        
+        /* Mobile Menu */
+        .menu-btn { display: none; background: transparent; font-size: 1.8rem; color: var(--text-main); border: none; cursor: pointer; transition: 0.3s; }
+        .menu-btn:hover { color: var(--primary); transform: scale(1.1); }
+        .mobile-menu { position: fixed; top: 0; left: -320px; width: 320px; max-width: 85vw; height: 100vh; background: var(--surface-color); box-shadow: 10px 0 30px rgba(0,0,0,0.1); z-index: 10005; transition: 0.6s cubic-bezier(0.77, 0, 0.175, 1); padding: 30px; display: flex; flex-direction: column; gap: 40px; border-top-right-radius: 30px; border-bottom-right-radius: 30px; }
+        .mobile-menu.active { left: 0; }
+        .mobile-menu-header { display: flex; justify-content: space-between; align-items: center; }
+        
+        .mobile-logo { height: 60px; filter: none; opacity: 1; transition: 0.3s; }
+        
+        .close-menu { font-size: 1.5rem; color: var(--text-muted); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-bg); }
+        .close-menu:hover { background: var(--primary); color: white; transform: rotate(90deg); }
+        .mobile-links { display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .nav-link-mobile { display: flex; align-items: center; gap: 15px; text-decoration: none; color: var(--text-main); font-size: 1.2rem; font-weight: 700; padding: 15px; border-radius: 15px; transition: 0.3s; opacity: 0; transform: translateX(-30px); }
+        .nav-link-mobile i { color: var(--primary); font-size: 1.4rem; width: 30px; text-align: center; transition: 0.3s; }
+        .nav-link-mobile:hover, .nav-link-mobile.active { background: var(--accent-bg); color: var(--primary); transform: translateX(-10px); }
+        .mobile-menu.active .nav-link-mobile { opacity: 1; transform: translateX(0); transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.77, 0, 0.175, 1); transition-delay: calc(0.1s * var(--i)); }
+        .overlay-bg { position: fixed; top: 0; right: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10004; opacity: 0; visibility: hidden; transition: 0.4s; backdrop-filter: blur(3px); }
+        .overlay-bg.active { opacity: 1; visibility: visible; }
+
+        /* Animations */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-12px); } 100% { transform: translateY(0px); } }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .reveal { opacity: 0; transform: translateY(50px); transition: all 0.8s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        .animate-enter { animation: fadeInUp 0.8s ease forwards; }
+
+        .container { max-width: 1150px; margin: 50px auto; padding: 0 25px; flex: 1; width: 100%; display: flex; flex-direction: column; }
+
+        /* Toggles */
+        .toggle-container { display: flex; justify-content: center; gap: 15px; margin-bottom: 50px; flex-wrap: wrap; padding: 10px; background: var(--surface-color); border-radius: 60px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); width: fit-content; margin-right: auto; margin-left: auto; max-width: 100%; }
+        .main-btn { background: transparent; color: var(--text-muted); padding: 14px 28px; font-size: 1.05rem; font-weight: 700; border-radius: 50px; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); border: none; position: relative; overflow: hidden; white-space: nowrap; }
+        .main-btn span { display: flex; align-items: center; justify-content: center; }
+        .main-btn:hover { color: var(--primary); background: var(--accent-bg); transform: translateY(-2px); }
+        .main-btn .icon-colored { font-size: 1.4rem; margin-left: 12px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); transition: transform 0.3s, color 0.3s; }
+        .i-maint { color: var(--c-maint); }
+        .i-buy { color: var(--c-buy); }
+        .i-install { color: var(--c-install); }
+        .i-rental { color: var(--c-rental); }
+        .main-btn:hover .icon-colored { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 0 transparent); }
+
+        .content-section { display: none; }
+        .content-section.show { display: block; animation: fadeInUp 0.7s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
+        
+        .section-header { text-align: center; margin-bottom: 70px; }
+        .section-header h2 { font-size: clamp(2rem, 3vw, 2.8rem); margin-bottom: 20px; font-weight: 800; line-height: 1.4; background: var(--gradient-text); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+        .section-header p { font-size: 1.2rem; color: var(--text-muted); margin: 0; max-width: 750px; margin: 0 auto; line-height: 1.7; }
+
+        /* HERO: Welcome to CATE */
+        #homeContent { 
+            flex: 1; 
+            display: none; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 50vh; 
+            background: var(--home-gradient); 
+            background-size: 200% 200%; 
+            animation: gradientBG 15s ease infinite; 
+            border-radius: 30px; 
+            padding: 40px; 
+            margin-bottom: 20px;
+            backdrop-filter: blur(8px); 
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 111, 143, 0.2); 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        #homeContent.show { display: flex; }
+        .home-hero h2 { font-size: clamp(2.5rem, 4vw, 4rem); font-weight: 900; margin-bottom: 25px; color: var(--primary); text-shadow: 0 2px 10px rgba(255,255,255,0.5); }
+        .home-hero p { font-size: 1.5rem; color: var(--text-main); font-weight: 600; opacity: 0.9; line-height: 1.6;}
+        .home-icon-float { margin-top: 40px; font-size: 4rem; color: var(--primary); opacity: 0.2; animation: float 6s ease-in-out infinite; }
+
+        /* Featured Section */
+        .featured-section { background: var(--surface-color); margin-top: 80px; padding: clamp(40px, 5vw, 70px); border-radius: 30px; border: 1px solid var(--border-color); box-shadow: var(--shadow-md); display: flex; align-items: center; gap: clamp(30px, 4vw, 60px); position: relative; overflow: hidden; }
+        .section-reverse { flex-direction: row-reverse; }
+        .featured-blue-bg { background: linear-gradient(135deg, var(--primary) 0%, var(--accent-blue) 100%); color: white; border: none; }
+        
+        /* --- E-Air Featured Box --- */
+        .featured-eair-bg { 
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%); 
+            color: white; 
+            border: 1px solid #FFD100; 
+        }
+        .featured-eair-bg h2 { color: white !important; }
+        .featured-eair-bg p { color: rgba(255, 255, 255, 0.85) !important; }
+        .featured-eair-bg h2::after { background-color: #FFD100 !important; }
+        
+        .watermark { position: absolute; top: -30px; right: 30px; font-size: 14rem; font-weight: 900; color: var(--text-main); opacity: 0.03; line-height: 1; z-index: 0; font-family: 'Inter', sans-serif; pointer-events: none; }
+        .section-reverse .watermark { right: auto; left: 30px; }
+        .watermark-light { position: absolute; top: -30px; left: 30px; font-size: 14rem; font-weight: 900; color: white; opacity: 0.05; line-height: 1; z-index: 0; font-family: 'Inter', sans-serif; pointer-events: none; }
+        .featured-content { flex: 1; position: relative; z-index: 1; }
+        .featured-content h2 { font-size: clamp(2rem, 3vw, 2.8rem); font-weight: 800; margin-bottom: 25px; position: relative; line-height: 1.3;}
+        .featured-content p { font-size: 1.15rem; line-height: 1.8; margin-bottom: 40px; opacity: 0.9; }
+        .featured-section:not(.featured-blue-bg):not(.featured-eair-bg) .featured-content h2 { color: var(--text-main); }
+        .featured-section:not(.featured-blue-bg):not(.featured-eair-bg) .featured-content p { color: var(--text-muted); }
+        .featured-content h2::after { content: ''; display: block; width: 70px; height: 6px; margin-top: 15px; border-radius: 10px; }
+        .featured-section:not(.featured-blue-bg):not(.featured-eair-bg) h2::after { background-color: var(--primary); }
+        .featured-blue-bg h2::after { background-color: white; opacity: 0.7; }
+        
+        .btn-read-more { display: inline-flex; align-items: center; gap: 12px; padding: 14px 35px; border-radius: 50px; font-weight: 700; text-decoration: none; transition: all 0.3s ease; background: transparent; font-size: 1.05rem; cursor: pointer; font-family: inherit;}
+        .btn-read-more-std { border: 2px solid var(--primary); color: var(--primary); }
+        .btn-read-more-std:hover { background: var(--primary); color: white; box-shadow: 0 8px 20px rgba(0, 111, 143, 0.3); transform: translateX(-5px); }
+        .btn-read-more-white { border: 2px solid white; color: white; }
+        .btn-read-more-white:hover { background: white; color: var(--primary); box-shadow: 0 8px 20px rgba(0,0,0,0.2); transform: translateX(-5px); }
+        
+        .btn-read-more-yellow { border: 2px solid #FFD100; color: #FFD100; }
+        .btn-read-more-yellow:hover { background: #FFD100; color: #1e293b; box-shadow: 0 8px 20px rgba(255, 209, 0, 0.3); }
+        html[dir="rtl"] .btn-read-more-yellow:hover { transform: translateX(-5px); }
+
+        .featured-image { flex: 1; position: relative; z-index: 1; display: flex; justify-content: center; perspective: 1000px; }
+        .featured-image img { max-width: 100%; border-radius: 20px; box-shadow: var(--shadow-md); transform: rotateY(5deg) scale(0.95); transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .section-reverse .featured-image img { transform: rotateY(-5deg) scale(0.95); }
+        .featured-section:hover .featured-image img { transform: rotateY(0deg) scale(1); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+
+        /* Map Section */
+        .locations-section { 
+            margin-top: 30px; 
+            padding-top: 40px; 
+            border-top: 1px solid var(--border-color); 
+        }
+        
+        .map-wrapper { background: var(--surface-color); border-radius: 30px; overflow: hidden; box-shadow: var(--shadow-md); border: 1px solid var(--border-color); position: relative; }
+        .map-controls { display: flex; justify-content: center; gap: 20px; padding: 25px; background: rgba(var(--surface-color), 0.9); flex-wrap: wrap; backdrop-filter: blur(5px); }
+        .branch-group { display: flex; align-items: stretch; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 40px; overflow: hidden; transition: all 0.3s ease; }
+        .branch-group:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+        .branch-btn { background: transparent; border: none; color: var(--text-main); padding: 12px 25px 12px 20px; font-weight: 600; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 10px; font-size: 1rem; }
+        .branch-btn:hover { color: var(--primary); }
+        .directions-btn { display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.03); border-right: 1px solid var(--border-color); padding: 0 20px; color: var(--text-muted); cursor: pointer; transition: 0.3s; text-decoration: none; font-size: 1.1rem; }
+        .directions-btn:hover { background: var(--success); color: white; border-right-color: transparent;}
+        .active-branch-group { border-color: var(--primary); background: var(--surface-color); box-shadow: var(--shadow-glow); }
+        .active-branch-group .branch-btn { color: var(--primary); }
+        #mapContainer { height: 500px; width: 100%; z-index: 1; }
+
+        .what-doing-section { margin-top: 100px; text-align: center; }
+        .what-doing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 50px; margin-top: 60px; }
+        .doing-card { display: flex; flex-direction: column; align-items: center; }
+        .doing-card:hover .bubble-text { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+        .bubble-text { background: #e2e8f0; color: var(--text-main); padding: 35px; border-radius: 20px; position: relative; margin-bottom: 50px; font-size: 1rem; line-height: 1.7; box-shadow: var(--shadow-sm); min-height: 200px; display: flex; align-items: center; justify-content: center; transition: 0.3s ease; width: 100%; }
+        .bubble-text::after { content: ''; position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%); border-width: 25px 25px 0; border-style: solid; border-color: #e2e8f0 transparent transparent transparent; transition: 0.3s ease; }        
+        .doing-icon-wrapper { width: 110px; height: 110px; background: linear-gradient(135deg, #a5f3fc 0%, #22d3ee 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 25px; box-shadow: 0 15px 30px rgba(34, 211, 238, 0.3); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); animation: float 5s ease-in-out infinite; }
+        .doing-card:hover .doing-icon-wrapper { transform: scale(1.15) rotate(-10deg); box-shadow: 0 20px 40px rgba(34, 211, 238, 0.4); }
+        .doing-icon-wrapper i { font-size: 2.8rem; color: #0e7490; }
+        .doing-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 25px; color: var(--text-main); }
+
+        .footer-section { background-color: var(--dark-footer); color: #fff; padding: 70px 5% 40px; margin-top: 80px; width: 100%; border-top: 5px solid var(--primary); }
+        .callback-container { max-width: 800px; margin: 0 auto 80px; text-align: center; background: rgba(255,255,255,0.03); padding: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); }
+        .callback-title { font-size: clamp(2rem, 3vw, 2.8rem); font-weight: 900; margin-bottom: 40px; color: #fff; letter-spacing: -1px; }
+        
+        .form-group-modern { position: relative; margin-bottom: 30px; text-align: right; }
+        .form-input-modern { width: 100%; padding: 15px 0; font-size: 1.1rem; color: #fff; background: transparent; border: none; border-bottom: 2px solid rgba(255,255,255,0.2); outline: none; transition: 0.3s; font-family: inherit; }
+        .form-input-modern:focus { border-bottom-color: var(--primary-light); }
+        .form-label-modern { position: absolute; top: 15px; right: 0; font-size: 1.1rem; color: rgba(255,255,255,0.6); pointer-events: none; transition: 0.3s; }
+        .form-input-modern:focus ~ .form-label-modern, .form-input-modern:not(:placeholder-shown) ~ .form-label-modern { top: -20px; font-size: 0.9rem; color: var(--primary-light); }
+        
+        .btn-submit-modern { width: 100%; background: var(--primary); color: white; border: none; padding: 18px; border-radius: 50px; font-size: 1.2rem; font-weight: 800; cursor: pointer; transition: 0.3s; font-family: inherit; margin-top: 20px; box-shadow: 0 10px 20px rgba(0, 111, 143, 0.3); }
+        .btn-submit-modern:hover { background: var(--primary-light); transform: translateY(-3px); box-shadow: 0 15px 30px rgba(0, 158, 191, 0.5); }
+
+        .footer-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: clamp(20px, 3vw, 40px); padding-top: 20px; text-align: right; }
+        .footer-col h4 { font-size: 1.3rem; margin-bottom: 30px; color: var(--primary-light); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; position: relative; }
+        .footer-col h4::after { content: ''; position: absolute; right: 0; bottom: -10px; width: 40px; height: 3px; background: var(--primary); }
+        .footer-link { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.7); font-size: 1.05rem; line-height: 2.2; margin-bottom: 8px; text-decoration: none; transition: 0.3s; }
+        .footer-link i { font-size: 1.2rem; color: var(--primary-light); transition: 0.3s; width: 20px; text-align: center; }
+        .footer-link:hover { color: white; transform: translateX(-5px); }
+        .footer-link:hover i { transform: scale(1.2); }
+        .footer-logo { height: 60px; margin-bottom: 20px; filter: brightness(0) invert(1); opacity: 0.9; }
+        .social-links { display: flex; gap: 15px; margin-top: 25px; }
+        .social-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; color: white; transition: 0.3s; text-decoration: none; font-size: 1.1rem; }
+        .social-btn:hover { background: var(--primary); transform: translateY(-3px); }
+        .copyright { text-align: center; margin-top: 70px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem; color: rgba(255,255,255,0.4); letter-spacing: 0.5px; }
+        
+        /* --- WhatsApp Button Style --- */
+        .whatsapp-btn {
+            position: fixed; 
+            bottom: 20px; 
+            left: 25px; 
+            width: 55px; 
+            height: 55px;
+            background-color: #25d366; color: #fff; border-radius: 50%; text-align: center;
+            font-size: 35px; box-shadow: 2px 2px 3px #999; z-index: 900; display: flex;
+            justify-content: center; align-items: center; text-decoration: none; transition: all 0.3s ease;
+        }
+        .whatsapp-btn:hover { background-color: #128c7e; color: #fff; transform: scale(1.1); }
+
+        /* --- Chatbot Styles --- */
+        .chat-toggle-btn {
+            position: fixed; 
+            bottom: 90px; 
+            left: 25px; 
+            width: 55px; 
+            height: 55px;
+            background: #006F8F; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 9999; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid white; animation: pulse-blue 2s infinite;
+        }
+        .chat-toggle-btn.opened { animation: none; box-shadow: 0 4px 15px rgba(0, 111, 143, 0.4); }
+        .chat-toggle-btn i { color: white; font-size: 26px; transition: transform 0.3s ease; }
+        .chat-toggle-btn:hover { transform: scale(1.1); animation: none; box-shadow: 0 4px 15px rgba(0, 111, 143, 0.6); }
+        .chat-toggle-btn.opened i { transform: rotate(90deg); }
+
+        @keyframes pulse-blue {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 111, 143, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(0, 111, 143, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 111, 143, 0); }
+        }
+
+        .chat-window {
+            position: fixed; 
+            bottom: 160px; 
+            left: 25px; 
+            width: clamp(320px, 90vw, 380px); 
+            height: 550px; 
+            max-height: calc(100vh - 180px); 
+            background: white; border-radius: 20px; box-shadow: 0 5px 30px rgba(0,0,0,0.15);
+            display: none; flex-direction: column; overflow: hidden; z-index: 9999;
+            font-family: 'Cairo', sans-serif; border: 1px solid #e2e8f0;
+            opacity: 0; transform-origin: bottom left; transform: scale(0); transition: all 0.3s ease;
+        }
+        .chat-window.active { display: flex; opacity: 1; transform: scale(1); }
+
+        @media (max-height: 750px) {
+            .chat-window {
+                bottom: 145px; 
+                max-height: calc(100vh - 160px); 
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #006F8F, #005a75); color: white;
+            padding: 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold;
+        }
+        .header-controls { display: flex; gap: 12px; }
+        .chat-reset, .chat-close { cursor: pointer; font-size: 18px; transition: 0.2s; }
+        .chat-reset:hover, .chat-close:hover { opacity: 0.8; }
+
+        .chat-body {
+            flex: 1; padding: 20px 15px 30px 15px; overflow-y: auto; background: #f8fafc;
+            display: flex; flex-direction: column; gap: 15px; scrollbar-width: thin; scroll-behavior: smooth;
+        }
+
+        .message-row { display: flex; width: 100%; margin-bottom: 5px; animation: fadeIn 0.4s ease forwards; }
+        .bot-row { justify-content: flex-start; align-items: flex-end; gap: 8px; }
+        .user-row { justify-content: flex-end; }
+
+        .bot-avatar {
+            width: 30px; height: 30px; border-radius: 50%; background: white;
+            border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .bot-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .message { max-width: 75%; padding: 12px 16px; font-size: 14px; line-height: 1.5; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .bot-message { background: #ffffff; color: #334155; border: 1px solid #e2e8f0; border-radius: 18px 4px 18px 18px; }
+        .bot-message a { color: #006F8F; font-weight: bold; text-decoration: underline; cursor: pointer; }
+        .user-message { background: linear-gradient(135deg, #006F8F, #009ebf); color: white; border-radius: 4px 18px 18px 18px; }
+
+        .typing-indicator { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px 4px 18px 18px; width: fit-content; }
+        .typing-indicator span { width: 6px; height: 6px; background-color: #94a3b8; border-radius: 50%; animation: typingBounce 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .options-container { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; margin-right: 38px; animation: fadeIn 0.5s ease forwards; }
+        .option-btn {
+            background: white; border: 1px solid #006F8F; color: #006F8F; padding: 12px 15px;
+            border-radius: 12px; font-size: 13px; cursor: pointer; transition: all 0.3s ease;
+            font-weight: 600; text-align: right; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); font-family: inherit;
+        }
+        .option-btn i { font-size: 16px; width: 20px; text-align: center; color: #009ebf; transition: color 0.3s ease; }
+        .option-btn:hover { background: #006F8F; color: white; transform: translateX(-5px); box-shadow: 0 4px 10px rgba(0, 111, 143, 0.2); }
+        .option-btn:hover i { color: white; }
+
+        .chat-input-area { display: none; padding: 15px; background: white; border-top: 1px solid #e2e8f0; align-items: center; gap: 10px; }
+        .chat-input-area.active { display: flex; animation: fadeIn 0.4s ease forwards; }
+        .chat-input-area input { flex: 1; padding: 12px 18px; border: 1px solid #cbd5e1; border-radius: 25px; outline: none; font-family: inherit; font-size: 14px; transition: 0.3s; background: #f8fafc; }
+        .chat-input-area input:focus { border-color: #006F8F; background: white; box-shadow: 0 0 0 3px rgba(0, 111, 143, 0.1); }
+        .chat-input-area button { background: #006F8F; color: white; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; transition: 0.3s; box-shadow: 0 2px 10px rgba(0, 111, 143, 0.2); }
+        .chat-input-area button i { font-size: 16px; margin-left: 2px; }
+        .chat-input-area button:hover { background: #005a75; transform: scale(1.08); box-shadow: 0 4px 15px rgba(0, 111, 143, 0.3); }
+        .chat-input-area button i { transform: scaleX(-1); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- مقاسات اللابتوب والشاشات المتوسطة --- */
+        @media (min-width: 992px) and (max-width: 1250px) {
+            .nav-link { font-size: 0.95rem; }
+            .header-right { gap: 10px; }
+            
+            .logo-area { width: 240px; } 
+            .cate-logo { height: 150px; top: -15px; } 
+            
+            .toggle-container { gap: 10px; padding: 8px; }
+            .main-btn { padding: 12px 20px; font-size: 0.95rem; }
+            
+            .watermark, .watermark-light { font-size: 10rem; } 
+            .doing-icon-wrapper { width: 90px; height: 90px; }
+            .doing-icon-wrapper i { font-size: 2.2rem; }
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 991px) {
+            .main-nav { display: none; }
+            .menu-btn { display: block; }
+            .header-right { gap: 15px; }
+            .featured-section, .section-reverse { flex-direction: column-reverse; padding: 40px 25px; text-align: center; gap: 30px; margin-top: 50px; }
+            .featured-content h2::after { margin: 15px auto; }
+            .btn-read-more { width: 100%; justify-content: center; }
+            .watermark, .watermark-light { right: 50%; left: auto; transform: translateX(50%); top: 0; font-size: 8rem; opacity: 0.04; }
+            .map-controls { flex-direction: column; align-items: center; padding: 15px; }
+            .branch-group { width: 100%; max-width: 350px; }
+            .branch-btn { flex: 1; justify-content: center; }
+            #mapContainer { height: 400px; }
+            .footer-grid { grid-template-columns: 1fr 1fr; text-align: center; gap: 20px; }
+            .footer-grid > .footer-col:first-child { grid-column: 1 / -1; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+            .footer-col h4 { font-size: 1.1rem; margin-bottom: 20px; }
+            .footer-col h4::after { right: 50%; transform: translateX(50%); }
+            .footer-link { justify-content: center; font-size: 0.9rem; white-space: nowrap; }
+            .social-links { justify-content: center; }
+            .lang-btn { display: none !important; }
+        }
+
+        @media (max-width: 768px) {
+            header, header.header-scrolled { height: 70px; padding: 0 15px; }
+            .logo-area { width: auto; height: 100%; }
+            .cate-logo { height: 120px; top: -15px; right: 0; left: auto;}
+            .atlas-logo { height: 30px !important; width: auto; margin-top: 5px; }
+            .container { margin: 30px auto; padding: 0 15px; }
+            .home-hero h2 { font-size: 2.5rem; }
+            .home-hero p { font-size: 1.1rem; }
+            .home-icon-float { font-size: 3rem; margin-top: 25px; }
+            .toggle-container { gap: 8px; border-radius: 20px; width: 100%; padding: 8px; margin-bottom: 30px; display: grid; grid-template-columns: 1fr 1fr; }
+            .main-btn { padding: 10px 15px; font-size: 0.9rem; justify-content: center; width: 100%; border-radius: 12px; white-space: nowrap; }
+            .main-btn span { flex-direction: row; gap: 10px; }
+            .main-btn .icon-colored { margin-left: 12px; margin-right: 0; font-size: 1.4rem; }
+            .section-header h2 { font-size: 2rem; }
+            .featured-content h2 { font-size: 2rem; }
+            .featured-section { padding: 30px 20px; }
+            .what-doing-grid { grid-template-columns: 1fr; gap: 40px; }
+            .what-doing-section { margin-top: 60px; }
+            .g-cluster-1-big, .g-cluster-2-big { display: none; }
+            .g-cluster-1-small { top: 150px; width: 150px; height: 150px; }
+            .callback-title { font-size: 2rem; }
+            .callback-container { padding: 25px 20px; }
+            .whatsapp-btn { width: 50px; height: 50px; font-size: 28px; bottom: 20px; left: 20px; }
+            .chat-toggle-btn { width: 50px; height: 50px; bottom: 85px; left: 20px; }
+            .chat-toggle-btn i { font-size: 22px; }
+            .chat-window { width: calc(100% - 40px); max-height: 60vh; bottom: 145px; left: 20px; }
+            /* تعديلات شريط الإشعارات للموبايل */
+.top-announcement {
+    padding: 8px 10px;       /* تقليل المسافات العلوية والجانبية */
+    font-size: 0.75rem;      /* تصغير حجم الخط ليكون مريح للعين */
+    gap: 8px;                /* تقليل المسافة بين العناصر */
+    line-height: 1.4;        /* تظبيط ارتفاع السطر */
+    flex-direction: column;  /* ترتيب النص والزرار تحت بعض */
+}
+
+.top-announcement span:not(.pulse-dot) {
+    margin-bottom: 4px;      /* مسافة بسيطة بين النص والزرار */
+}
+
+.top-bar-btn {
+    padding: 6px 20px;       /* تصغير حجم الزرار */
+    font-size: 0.8rem;
+    width: 100%;             /* تمدد الزرار لتسهيل الضغط عليه */
+    max-width: 250px;        /* أقصى عرض للزرار عشان يحافظ على شكله الأنيق */
+}
+            
+        }
+
+        @media (max-width: 400px) {
+            .cate-logo { height: 110px; top: -10px; }
+            .atlas-logo { height: 28px; }
+            .menu-btn { font-size: 1.4rem; }
+            .toggle-container { grid-template-columns: 1fr; }
+            .home-hero h2 { font-size: 2rem; }
+            .footer-link { font-size: 0.8rem; }
+        }
+
+        /* --- Custom Toast Notification --- */
+        .cate-toast {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface-color);
+            color: var(--text-main);
+            padding: 16px 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-right: 5px solid var(--success);
+        }
+        
+        .cate-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .cate-toast i {
+            color: var(--success);
+            font-size: 1.5rem;
+        }
+        
+        .cate-toast-text {
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        /* --- Language Switcher Button --- */
+        .lang-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 6px 14px;
+            border: 2px solid var(--primary);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            background: transparent;
+        }
+
+        .lang-btn:hover {
+            background-color: var(--primary);
+            color: var(--surface-color);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-2px);
+        }
+
+        /* --- Mobile Language Switcher Button --- */
+        .lang-switch-mobile {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px 25px;
+            margin: 0 auto 25px auto;
+            border: 2px solid var(--border-color);
+            border-radius: 30px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1rem;
+            width: max-content;
+            transition: all 0.3s ease;
+            opacity: 0;
+        }
+
+        .lang-switch-mobile i {
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .lang-switch-mobile:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background-color: var(--accent-bg);
+            transform: scale(1.05);
+        }
+
+        .mobile-menu.active .lang-switch-mobile {
+            opacity: 1;
+            transition: opacity 0.5s ease 0.1s, transform 0.3s ease;
+        }
+
+        /* --- إعدادات حاوية الزراير الجديدة --- */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 35px;
+        }
+
+        /* --- تصميم زرار Company Profile الجديد --- */
+        .btn-profile {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 35px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            z-index: 1;
+        }
+
+        .btn-profile::before {
+            content: '';
+            position: absolute;
+            top: 0; 
+            left: auto;
+            right: 0;
+            width: 0%; 
+            height: 100%;
+            background: var(--primary);
+            transition: all 0.4s ease;
+            z-index: -1;
+            border-radius: 50px;
+        }
+
+        .btn-profile:hover {
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 111, 143, 0.3);
+            border-color: var(--primary);
+        }
+
+        .btn-profile:hover::before {
+            width: 100%;
+        }
+
+        .btn-profile i {
+            font-size: 1.25rem;
+            transition: transform 0.4s ease;
+        }
+
+        .btn-profile:hover i {
+            transform: translateY(3px);
+        }
+
+        /* --- تعديل زرار Request Call --- */
+        .btn-arrow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: var(--g-main);
+            color: white;
+            padding: 16px 35px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 25px rgba(0, 111, 143, 0.3);
+            border: 2px solid transparent;
+        }
+
+        .btn-arrow:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 15px 35px rgba(0, 111, 143, 0.5); 
+        }
+
+        .btn-arrow i { transition: 0.3s; font-size: 1.2rem; transform: rotate(180deg); }
+        .btn-arrow:hover i { transform: translateX(-5px) rotate(180deg); }
+    </style>
+</head>
+<body>
+
+    <div class="top-announcement">
+        <span class="pulse-dot"></span>
+        <span>نقدم الآن حلول أطلس كوبكو E-Air المبتكرة! ضواغط كهربائية ذكية خالية من الانبعاثات.</span>
+        <a href="e-air-ar.html" class="top-bar-btn">اقرأ المزيد</a>
+    </div>
+    <div class="gears-container">
+        <svg class="gear-svg g-cluster-1-big" viewBox="0 0 512 512"><path d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.4 1.2 241.6 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z"/></svg>
+        <svg class="gear-svg g-cluster-1-small" viewBox="0 0 512 512"><path d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.4 1.2 241.6 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z"/></svg>
+        <svg class="gear-svg g-cluster-2-big" viewBox="0 0 512 512"><path d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.4 1.2 241.6 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z"/></svg>
+    </div>
+    
+    <header>
+        <div class="logo-area" onclick="window.location.href='index-ar.html'" title="الرئيسية">
+            <img src="CATE.png" alt="CATE" class="cate-logo">
+        </div>
+        
+        <nav class="main-nav">
+            <a href="about-ar.html" class="nav-link">من نحن</a>
+            <a href="why-us-ar.html" class="nav-link">لماذا نحن؟</a>
+            <a href="our-work-ar.html" class="nav-link">أعمالنا</a>
+            <a href="work-with-us-ar.html" class="nav-link">اعمل معنا</a>
+            <a href="contact-ar.html" class="nav-link">تواصل معنا</a>
+        </nav>
+
+        <div class="header-right">
+            <a href="index.html" class="lang-btn" title="تغيير اللغة للإنجليزية">
+                <i class="fa-solid fa-globe"></i> EN
+            </a>
+            <div class="atlas-container">
+                <img src="Atlas-Copco.png" alt="Atlas Copco" class="atlas-logo">
+            </div>
+            <button class="menu-btn" onclick="toggleMenu()"><i class="fa-solid fa-bars"></i></button>
+        </div>
+    </header>
+
+    <div class="overlay-bg" onclick="toggleMenu()"></div>
+    <div class="mobile-menu" id="mobileMenu">
+        <div class="mobile-menu-header">
+             <img src="Only CATE.png" alt="CATE" class="mobile-logo">
+             <button class="close-menu" onclick="toggleMenu()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="mobile-links">
+            <a href="index.html" class="lang-switch-mobile">
+                <i class="fa-solid fa-globe"></i> English
+            </a>
+            <a href="about-ar.html" class="nav-link-mobile" style="--i:1;"><i class="fa-solid fa-circle-info"></i> <span>من نحن</span></a>
+            <a href="why-us-ar.html" class="nav-link-mobile" style="--i:3;"><i class="fa-solid fa-medal"></i> <span>لماذا نحن؟</span></a>
+            <a href="our-work-ar.html" class="nav-link-mobile" style="--i:4;"><i class="fa-solid fa-people-group"></i> <span>أعمالنا</span></a>
+            <a href="work-with-us-ar.html" class="nav-link-mobile "><i class="fa-solid fa-briefcase"></i> <span>اعمل معنا</span></a>
+            <a href="contact-ar.html" class="nav-link-mobile" style="--i:5;"><i class="fa-solid fa-envelope"></i> <span>تواصل معنا</span></a>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <div class="toggle-container animate-enter">
+            <button class="main-btn" onclick="window.location.href='maintenance-ar.html'">
+                <span><i class="fa-solid fa-screwdriver-wrench icon-colored i-maint"></i> الصيانة</span>
+            </button>
+            <button class="main-btn" onclick="window.location.href='buy-new-ar.html'">
+                <span><i class="fa-solid fa-cart-shopping icon-colored i-buy"></i> شراء جديد</span>
+            </button>
+            <button class="main-btn" onclick="window.location.href='installation-ar.html'">
+                <span><i class="fa-solid fa-gears icon-colored i-install"></i> التركيب</span>
+            </button>
+            <button class="main-btn" onclick="window.location.href='rental-trade-ar.html'">
+                <span><i class="fa-solid fa-right-left icon-colored i-rental"></i> الإيجار والاستبدال</span>
+            </button>
+        </div>
+
+        <div id="homeContent" class="content-section show animate-enter">
+            <div class="home-hero">
+                <h2>مرحباً بكم في CATE</h2>
+                <p>تكنولوجيا الهواء المضغوط مصر<br>موزع معتمد لأطلس كوبكو</p>
+                <div class="btn-group" style="justify-content: center;">
+                    <a href="CATE_Company_Profile.pdf" download="CATE_Company_Profile.pdf"  class="btn-profile">
+                        <i class="fa-solid fa-file-pdf"></i> تحميل الملف التعريفي
+                    </a>
+                </div>
+                <div class="home-icon-float">
+                    <i class="fa-solid fa-wind"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="locations-section reveal">
+            <div class="section-header" style="margin-bottom: 30px;">
+                <h2>فروعنا</h2>
+                <p>قم بزيارتنا في مواقعنا الرئيسية في جميع أنحاء مصر</p>
+            </div>
+            <div class="map-wrapper">
+                <div class="map-controls">
+                    <div class="branch-group" id="btn-oct"><button class="branch-btn" onclick="flyToLocation(29.9528662, 30.9135371, 'btn-oct')">السادس من أكتوبر</button><a href="https://www.google.com/maps/search/?api=1&query=29.9528662,30.9135371" target="_blank" class="directions-btn"><i class="fa-solid fa-diamond-turn-right" style="transform: scaleX(-1);"></i></a></div>
+                    <div class="branch-group" id="btn-10th"><button class="branch-btn" onclick="flyToLocation(30.2403662, 31.7623936, 'btn-10th')">العاشر من رمضان</button><a href="https://maps.app.goo.gl/CmwhsiRM15hQeUJn7?g_st=aw" target="_blank" class="directions-btn"><i class="fa-solid fa-diamond-turn-right" style="transform: scaleX(-1);"></i></a></div>
+                    <div class="branch-group" id="btn-sadat"><button class="branch-btn" onclick="flyToLocation(30.386, 30.511, 'btn-sadat')">مدينة السادات</button><a href="https://www.google.com/maps/search/?api=1&query=30.386,30.511" target="_blank" class="directions-btn"><i class="fa-solid fa-diamond-turn-right" style="transform: scaleX(-1);"></i></a></div>
+                </div>
+                <div id="mapContainer"></div>
+            </div>
+        </div>
+
+        <div class="featured-section reveal">
+            <div class="watermark">01</div>
+            <div class="featured-content">
+                <h2>حلول الإيجار على مدار الساعة</h2>
+                <p>نجعل المرونة أمراً حاسماً من خلال توفير حلول مصممة خصيصاً عبر أسطولنا الفريد من ضواغط الهواء، مولدات الطاقة، مولدات النيتروجين، المجففات، مضخات نزح المياه، ومولدات البخار. سواء كان مخططاً له أو طارئاً، وفي أي مكان وأي نطاق.</p>
+                <button class="btn-read-more btn-read-more-std" onclick="window.location.href='rental-trade-ar.html'">اقرأ المزيد <i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            <div class="featured-image">
+                <img src="images/24-7.webp" alt="Rental Equipment">
+            </div>        
+        </div>
+
+        <div class="featured-section section-reverse featured-blue-bg reveal">
+            <div class="watermark-light">02</div>
+            <div class="featured-content">
+                <h2>حلول التفريغ (الفاكيوم)</h2>
+                <p>مضخات تفريغ متغيرة السرعة وثابتة السرعة، وأنظمة متكاملة، وملحقات، وخدمات لتطبيقات صناعية متنوعة.</p>
+                <button class="btn-read-more btn-read-more-white" onclick="window.location.href='vacuum-ar.html'">اقرأ المزيد <i class="fa-solid fa-arrow-left"></i></button>            </div>
+            <div class="featured-image">
+                <img src="images/vacuum.webp" alt="Vacuum Solutions">
+            </div>        
+        </div>
+
+        <div class="featured-section featured-eair-bg reveal">
+            <div class="watermark" style="color: rgba(255,255,255,0.03);">03</div>
+            <div class="featured-content">
+                <h2>حلول E-Air</h2>
+                <p>انعدام الانبعاثات، ضوضاء منخفضة، وأقصى قدر من كفاءة الطاقة. اكتشف مستقبل الهواء المضغوط المتنقل مع ضواغط E-Air الكهربائية من أطلس كوبكو، والمصممة لتقديم أداء قوي في أصعب بيئات العمل.</p>
+                <button class="btn-read-more btn-read-more-yellow" onclick="window.location.href='e-air-ar.html'">اقرأ المزيد <i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            <div class="featured-image">
+                <img src="images/E-Air.webp" alt="Atlas Copco E-Air Compressor">
+            </div>        
+        </div>
+
+        <div class="what-doing-section reveal">
+            <div class="section-header">
+                <h2>ماذا نقدم</h2>
+                <p>التزامنا بالتميز والابتكار.</p>
+            </div>
+            <div class="what-doing-grid">
+                <div class="doing-card"><div class="bubble-text">هدفنا هو توفير أقصى عمر افتراضي للمعدات من خلال توفير الصيانة، قطع الغيار الأصلية، وتأجير الضواغط.</div><div class="doing-icon-wrapper"><i class="fa-solid fa-screwdriver-wrench"></i></div><div class="doing-title">الخدمات</div></div>
+                <div class="doing-card"><div class="bubble-text">مجموعة واسعة من ضواغط الهواء الصناعية الموثوقة، الموفرة للطاقة، والفعالة من حيث التكلفة، لجميع تطبيقات الضغط المنخفض والمتوسط والعالي.</div><div class="doing-icon-wrapper" style="background: linear-gradient(135deg, #a5f3fc 0%, #0ea5e9 100%);"><i class="fa-solid fa-cubes-stacked" style="color:#0369a1;"></i></div><div class="doing-title">المنتجات</div></div>
+                <div class="doing-card"><div class="bubble-text">نحب أن نبقى قريبين من عملائنا. من خلال تحليل احتياجاتهم، نقوم معاً بوضع معايير صناعية جديدة باستمرار.</div><div class="doing-icon-wrapper" style="background: linear-gradient(135deg, #a5f3fc 0%, #0284c7 100%);"><i class="fa-solid fa-bullseye" style="color:#075985;"></i></div><div class="doing-title">مهمتنا</div></div>
+            </div>
+        </div>
+
+    </div> 
+
+    <div class="footer-section reveal">
+        <div class="callback-container">
+            <h2 class="callback-title">اطلب معاودة الاتصال</h2>
+            <form id="callbackForm">
+                <div class="form-group-modern"><input type="text" id="fname" class="form-input-modern" placeholder=" " required><label for="fname" class="form-label-modern">الاسم بالكامل</label></div>
+                <div class="form-group-modern"><input type="tel" id="fphone" class="form-input-modern" placeholder=" " required><label for="fphone" class="form-label-modern">رقم الهاتف</label></div>
+                <div class="form-group-modern"><input type="email" id="femail" class="form-input-modern" placeholder=" " required><label for="femail" class="form-label-modern">البريد الإلكتروني</label></div>
+                <div class="form-group-modern"><input type="text" id="fmsg" class="form-input-modern" placeholder=" "><label for="fmsg" class="form-label-modern">الرسالة</label></div>
+                <button type="submit" class="btn-submit-modern">إرسال</button>
+            </form>
+        </div>
+        
+        <div class="footer-grid">
+            <div class="footer-col">
+                <img src="Only CATE.png" class="footer-logo" alt="CATE">
+                <p class="footer-text">حلول هواء متقدمة من أجل غد أفضل. الجودة، الموثوقية، والكفاءة.</p>
+                <div class="social-links">
+                    <a href="https://www.facebook.com/Cate.egypt?checkpoint_src=any" class="social-btn" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+                                        
+                    <a href="https://www.linkedin.com/company/cate-eg/posts/?feedView=all" class="social-btn" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-brands fa-linkedin-in"></i>
+                    </a>
+                                        
+                    <a href="https://www.instagram.com/Cate.egypt" class="social-btn" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>مواقعنا</h4>
+                <a href="https://www.google.com/maps?q=29.9528662,30.9135371" target="_blank" class="footer-link"><i class="fa-solid fa-location-dot"></i> السادس من أكتوبر</a>
+                <a href="https://www.google.com/maps?q=30.2403662,31.7623936" target="_blank" class="footer-link"><i class="fa-solid fa-location-dot"></i> العاشر من رمضان</a>
+                <a href="https://www.google.com/maps?q=30.386,30.511" target="_blank" class="footer-link"><i class="fa-solid fa-location-dot"></i> مدينة السادات</a>
+            </div>
+
+            <div class="footer-col">
+                <h4>تواصل معنا</h4>
+                <a href="mailto:customer.service@cate-eg.com" class="footer-link"><i class="fa-solid fa-envelope"></i> customer.service@cate-eg.com</a>
+                <a href="tel:00201070987082" class="footer-link"><i class="fa-solid fa-phone"></i> 01070987082</a>
+            </div>
+        </div>
+        <div class="copyright">© حقوق النشر 2026 www.cate-eg.com. جميع الحقوق محفوظة | تصميم عبدالرحمن خضر - خالد مجدي </div>
+    </div>
+
+    <a href="https://wa.me/201070987082" class="whatsapp-btn" target="_blank" aria-label="Chat on WhatsApp">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+    
+    <div class="chat-toggle-btn" onclick="toggleChat()" id="mainChatBtn">
+        <i class="fa-solid fa-comment-dots" id="chatIcon"></i>
+    </div>
+    
+    <div class="chat-window" id="cateChatWindow">
+        <div class="chat-header">
+            <span style="display: flex; align-items: center; gap: 8px;">
+                <div style="background:white; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" style="width:100%; object-fit:cover; padding: 2px;">
+                </div>
+                المساعد الافتراضي CATE
+            </span>
+            <div class="header-controls">
+                <span class="chat-reset" onclick="startChatBot()" title="البدء من جديد">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </span>
+                <span class="chat-close" onclick="toggleChat()">×</span>
+            </div>
+        </div>
+        
+        <div class="chat-body" id="chatBody"></div>
+        
+        <div class="chat-input-area" id="chatInputArea">
+            <input type="text" id="chatInput" placeholder="اكتب ردك هنا..." onkeypress="handleEnter(event)">
+            <button onclick="handleSendText()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+       (function(){
+          emailjs.init("bwh2N3xaGmd--OWEh");
+       })();
+    </script>
+    <script>
+
+        function showToast(message) {
+            const toast = document.getElementById('cateToast');
+            const toastText = document.getElementById('cateToastText');
+            
+            toastText.textContent = message; 
+            toast.classList.add('show'); 
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+
+        function reveal() {
+            var reveals = document.querySelectorAll(".reveal");
+            for (var i = 0; i < reveals.length; i++) {
+                var windowHeight = window.innerHeight;
+                var elementTop = reveals[i].getBoundingClientRect().top;
+                var elementVisible = 50; 
+                if (elementTop < windowHeight - elementVisible) {
+                    reveals[i].classList.add("active");
+                }
+            }
+        }
+        window.addEventListener("scroll", reveal);
+        window.addEventListener('scroll', function() {
+            const header = document.querySelector('header');
+            if(header) header.classList.toggle('header-scrolled', window.scrollY > 0);
+        });
+        
+        document.addEventListener('DOMContentLoaded', reveal);
+        reveal();
+
+        function goHome() { window.scrollTo({top: 0, behavior: 'smooth'}); }
+
+        function toggleMenu() {
+            document.getElementById('mobileMenu').classList.toggle('active');
+            document.querySelector('.overlay-bg').classList.toggle('active');
+        }
+        
+        if (typeof L !== 'undefined') {
+            const map = L.map('mapContainer').setView([30.0444, 31.2357], 7);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'Tiles © Esri'}).addTo(map);
+            const icon = L.icon({iconUrl: 'https://cdn-icons-png.flaticon.com/512/684/684908.png', iconSize: [35, 35], iconAnchor: [17, 35], popupAnchor: [0, -35]});
+            
+            const locs = [
+                { lat: 30.2403662, lng: 31.7623936, btn: 'btn-10th' },
+                { lat: 29.9528662, lng: 30.9135371, btn: 'btn-oct' },
+                { lat: 30.386, lng: 30.511, btn: 'btn-sadat' }
+            ];
+            locs.forEach(l => L.marker([l.lat, l.lng], {icon: icon}).addTo(map));
+
+            window.flyToLocation = function(lat, lng, btnId) {
+                map.flyTo([lat, lng], 13, {animate: true, duration: 1.5});
+                document.querySelectorAll('.branch-group').forEach(grp => grp.classList.remove('active-branch-group'));
+                document.getElementById(btnId).classList.add('active-branch-group');
+            }
+        }
+
+        /* -----------------------------------------------------------------
+           --- ADVANCED CHATBOT LOGIC START --- 
+        ----------------------------------------------------------------- */
+        const chatBody = document.getElementById('chatBody');
+        const chatWindow = document.getElementById('cateChatWindow');
+        const chatBtn = document.getElementById('mainChatBtn');
+        const chatIcon = document.getElementById('chatIcon');
+        const chatInputArea = document.getElementById('chatInputArea');
+        const chatInput = document.getElementById('chatInput');
+        
+        let hasStarted = false;
+        let collectedData = {};
+        let currentNode = '';
+
+        const chatFlow = {
+            start: {
+                messages: [
+                    "مرحباً بك في CATE - أطلس كوبكو مصر! 🇪🇬 👋",
+                    "أنا المساعد الافتراضي لـ CATE. 🤖 كيف يمكنني مساعدتك اليوم؟"
+                ],
+                options: [
+                    { icon: "fa-solid fa-compress", text: "عرض سعر لضاغط هواء", next: "pressure", save: {field: "Request", val: "Air Compressor Quote"} },
+                    { icon: "fa-solid fa-gears", text: "عرض سعر لقطع غيار", next: "parts_brand_selection", save: {field: "Request", val: "Parts Quote"} },
+                    { icon: "fa-solid fa-screwdriver-wrench", text: "عرض سعر لخدمة صيانة", next: "service_type", save: {field: "Request", val: "Service Quote"} },
+                    { icon: "fa-solid fa-headset", text: "دعم فني", next: "tech_support_issue", save: {field: "Request", val: "Technical Support"} },
+                    { icon: "fa-solid fa-bolt", text: "عرض سعر لمولد غاز", next: "gas_type_selection", save: {field: "Request", val: "Gas Generator Quote"} }
+                ]
+            },
+
+            /* --- Gas Generator Flow --- */
+            gas_type_selection: {
+                messages: ["يرجى تحديد نوع الغاز الذي تحتاجه لتطبيقك. 💨"],
+                options: [
+                    { icon: "fa-solid fa-wind", text: "أكسجين", next: "industrial_app", save: {field: "Gas_Type", val: "Oxygen"} },
+                    { icon: "fa-solid fa-cloud", text: "نيتروجين", next: "industrial_app", save: {field: "Gas_Type", val: "Nitrogen"} }
+                ]
+            },
+            industrial_app: {
+                messages: ["ما هو التطبيق الصناعي الخاص بك؟ 🏭"],
+                inputType: "text",
+                next: "discharge_flow",
+                saveField: "Industrial_Application"
+            },
+            discharge_flow: {
+                messages: ["ما هو متطلب تدفق التصريف الذي تحتاجه؟ 📊"],
+                inputType: "text",
+                next: "purity_pressure",
+                saveField: "Discharge_Flow"
+            },
+            purity_pressure: {
+                messages: ["ما هي درجة النقاء المطلوبة وما هو ضغط التصريف؟ 🎯"],
+                inputType: "text",
+                next: "contact_name",
+                saveField: "Purity_And_Pressure"
+            },
+            /* --------------------------------------- */
+            
+            /* --- Technical Support Flow --- */
+            tech_support_issue: {
+                messages: ["ما هي المشكلات الفنية التي يمكننا مساعدتك بها؟ 🛠️"],
+                inputType: "text",
+                next: "service_machine_brand",
+                saveField: "Technical_Issue"
+            },
+            /* --------------------------------------- */
+
+            service_type: {
+                messages: ["ما نوع خدمة المعدات التي ترغب في الحصول على عرض سعر لها؟ 🛠️"],
+                options: [
+                    { icon: "fa-solid fa-magnifying-glass", text: "فحص وتفتيش", next: "service_machine_brand", save: {field: "Service_Type", val: "Inspection"} },
+                    { icon: "fa-solid fa-triangle-exclamation", text: "عطل طارئ", next: "service_machine_brand", save: {field: "Service_Type", val: "Breakdown"} },
+                    { icon: "fa-solid fa-money-check-dollar", text: "خدمة بسعر ثابت", next: "service_machine_brand", save: {field: "Service_Type", val: "Fixed price service"} },
+                    { icon: "fa-solid fa-clipboard-list", text: "خطة صيانة", next: "service_machine_brand", save: {field: "Service_Type", val: "Service plan"} }
+                ]
+            },
+            service_machine_brand: {
+                messages: ["برجاء إخبارنا بالعلامة التجارية للمعدّة وطرازها؟ (مثل: Atlas Copco GA30 VSD) 📝"],
+                inputType: "text",
+                next: "service_serial_number",
+                saveField: "Machine_Brand_Model"
+            },
+            service_serial_number: {
+                messages: ["ما هو الرقم التسلسلي (Serial Number)؟ 🔢"],
+                inputType: "text",
+                next: "contact_name",
+                saveField: "Serial_Number"
+            },
+            /* --------------------------------------- */
+
+            /* --- Parts Flow --- */
+            parts_brand_selection: {
+                messages: ["هل تحتاج إلى هذه القطع لضاغط أطلس كوبكو أم لعلامة تجارية أخرى؟ ⚙️"],
+                options: [
+                    { icon: "fa-solid fa-compress", text: "ضاغط أطلس كوبكو", next: "atlas_parts_info", save: {field: "Compressor_Brand", val: "Atlas Copco"} },
+                    { icon: "fa-solid fa-industry", text: "علامة تجارية أخرى", next: "contact_name", save: {field: "Compressor_Brand", val: "Another Brand"} }
+                ]
+            },
+            atlas_parts_info: {
+                messages: ["هل تعرف رقم الجزء (Part Number) للقطع المطلوبة؟ إذا لم تكن تعرفه، يرجى إخبارنا بالعلامة التجارية والطراز للمعدّة (مثل: Atlas Copco GA30 VSD) 📝"],
+                inputType: "text",
+                next: "contact_name",
+                saveField: "Parts_Needed"
+            },
+            /* --------------------------------------- */
+
+            pressure: {
+                messages: ["ما هو ضغط التشغيل الخاص بك؟ ⚡ (يفضل بوحدة bar)"],
+                options: [
+                    { icon: "fa-solid fa-gauge-low", text: "0-4 بار", next: "flow", save: {field: "Pressure", val: "0-4 bar"} },
+                    { icon: "fa-solid fa-gauge", text: "5-13 بار", next: "flow", save: {field: "Pressure", val: "5-13 bar"} },
+                    { icon: "fa-solid fa-gauge-high", text: "أكثر من 13 بار", next: "flow", save: {field: "Pressure", val: "> 13 bar"} }
+                ]
+            },
+            flow: {
+                messages: ["ما هو مقدار التدفق (Flow) الذي تعتقد أنك ستحتاجه؟ 💨"],
+                options: [
+                    { icon: "fa-solid fa-arrow-up-right-dots", text: "> 250 لتر/ثانية أو 15 م3/دقيقة", next: "contact_name", save: {field: "Flow", val: "> 250l/s"} },
+                    { icon: "fa-solid fa-arrow-down-short-wide", text: "< 250 لتر/ثانية أو 15 م3/دقيقة", next: "contact_name", save: {field: "Flow", val: "< 250l/s"} },
+                    { icon: "fa-solid fa-plug", text: "استخدام كيلو وات (kW) بدلاً من ذلك", next: "ask_kw_power", save: {field: "Flow", val: "Use kW"} }
+                ]
+            },
+            ask_kw_power: {
+                messages: ["ما هي الطاقة المطلوبة بوحدة الكيلو وات (KW)؟ ⚡"],
+                options: [
+                    { icon: "fa-solid fa-battery-half", text: "أقل من أو يساوي 90 كيلو وات", next: "contact_name", save: {field: "KW_Power", val: "<= 90 kW"} },
+                    { icon: "fa-solid fa-battery-full", text: "أكثر من 90 كيلو وات", next: "contact_name", save: {field: "KW_Power", val: "> 90 kW"} },
+                    { icon: "fa-solid fa-keyboard", text: "تحديد الكيلو وات المطلوب إذا كنت تعرفه", next: "specify_kw_input", save: {field: "KW_Power", val: "Custom"} }
+                ]
+            },
+            specify_kw_input: {
+                messages: ["يرجى كتابة الكيلو وات المطلوب ⌨️"],
+                inputType: "text",
+                next: "contact_name",
+                saveField: "Specific_KW"
+            },
+            contact_name: {
+                messages: ["عظيم! 👍 أحتاج فقط لبعض بيانات التواصل منك قبل أن أقوم بتحويل طلبك لفريقنا. هل يمكنك تزويدي باسمك الأول والأخير من فضلك؟"],
+                inputType: "text",
+                next: "company_name",
+                saveField: "Name"
+            },
+            company_name: {
+                messages: ["ما هو اسم شركتك، من فضلك؟ 🏢"],
+                inputType: "text",
+                next: "location_type",
+                saveField: "Company"
+            },
+            location_type: {
+                messages: ["أين يقع مقر شركتك؟ نحتاج لمعرفة ذلك لتخصيص الشخص المناسب لموقعك. 📍"],
+                options: [
+                    { icon: "fa-solid fa-flag", text: "داخل مصر", next: "city", save: {field: "Location", val: "Inside Egypt"} },
+                    { icon: "fa-solid fa-globe", text: "خارج مصر", next: "email", save: {field: "Location", val: "Outside Egypt"} }
+                ]
+            },
+            city: {
+                messages: ["أي مدينة، من فضلك؟ 🏙️"],
+                inputType: "text",
+                next: "email",
+                saveField: "City"
+            },
+            email: {
+                messages: ["أوشكنا على الانتهاء! ما هو بريدك الإلكتروني؟ ✉️"],
+                inputType: "text",
+                next: "phone",
+                saveField: "Email"
+            },
+            phone: {
+                messages: ["لمساعدتك بشكل أسرع، يرجى ترك رقم هاتفك 📱"],
+                inputType: "text",
+                next: "end_chat",
+                saveField: "Phone"
+            },
+            end_chat: {
+                messages: [
+                    "شكراً لمشاركة بياناتك! 🎉 سيقوم فريقنا بالتواصل معك قريباً.",
+                    "لقد انتهت المحادثة.",
+                    "<a onclick='startChatBot()' style='cursor:pointer;'><i class='fa-solid fa-rotate-right'></i> اضغط هنا لبدء محادثة جديدة</a>"
+                ],
+                action: "send_email"
+            }
+        };
+
+        function toggleChat() {
+            chatWindow.classList.toggle('active');
+            chatBtn.classList.toggle('opened');
+            
+            if (chatWindow.classList.contains('active')) {
+                chatIcon.classList.remove('fa-comment-dots');
+                chatIcon.classList.add('fa-xmark');
+                if (!hasStarted) {
+                    startChatBot();
+                }
+            } else {
+                chatIcon.classList.add('fa-comment-dots');
+                chatIcon.classList.remove('fa-xmark');
+            }
+        }
+
+        function startChatBot() {
+            chatBody.innerHTML = '';
+            collectedData = {};
+            hasStarted = true;
+            chatInputArea.classList.remove('active');
+            chatInput.value = '';
+            renderNode('start');
+        }
+
+        function showTypingIndicator() {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'message-row bot-row typing-row';
+            rowDiv.innerHTML = `
+                <div class="bot-avatar">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" alt="Bot" style="padding: 2px;">
+                </div>
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            `;
+            chatBody.appendChild(rowDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+            return rowDiv;
+        }
+
+        async function renderNode(nodeId) {
+            currentNode = nodeId;
+            const node = chatFlow[nodeId];
+            chatInputArea.classList.remove('active'); 
+            
+            for (let i = 0; i < node.messages.length; i++) {
+                const typingEl = showTypingIndicator();
+                const delay = Math.max(800, node.messages[i].length * 15);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                
+                typingEl.remove();
+                addBotMessage(node.messages[i]);
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+
+            if (node.options) {
+                const optsDiv = document.createElement('div');
+                optsDiv.className = 'options-container';
+                
+                node.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    const iconHtml = opt.icon ? `<i class="${opt.icon}"></i>` : '';
+                    btn.innerHTML = `${iconHtml} <span>${opt.text}</span>`;
+                    
+                    btn.onclick = () => {
+                        optsDiv.style.display = 'none';
+                        addUserMessage(opt.text);
+                        if (opt.save) {
+                            collectedData[opt.save.field] = opt.save.val;
+                        }
+                        setTimeout(() => renderNode(opt.next), 500);
+                    };
+                    optsDiv.appendChild(btn);
+                });
+                chatBody.appendChild(optsDiv);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+
+            if (node.inputType === "text") {
+                chatInputArea.classList.add('active');
+                chatInput.focus();
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+
+            if (node.action === "send_email") {
+                setTimeout(() => sendToEmailFromChat(), 1500);
+            }
+        }
+
+        function handleSendText() {
+            const val = chatInput.value.trim();
+            if (val === '') return;
+            
+            chatInputArea.classList.remove('active');
+            chatInput.value = '';
+            addUserMessage(val);
+
+            const node = chatFlow[currentNode];
+            if (node.saveField) {
+                collectedData[node.saveField] = val;
+            }
+
+            setTimeout(() => renderNode(node.next), 500);
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                handleSendText();
+            }
+        }
+
+        function addBotMessage(text) {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'message-row bot-row';
+            rowDiv.innerHTML = `
+                <div class="bot-avatar">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" alt="Bot" style="padding: 2px;">
+                </div>
+                <div class="message bot-message">${text}</div>
+            `;
+            chatBody.appendChild(rowDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function addUserMessage(text) {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'message-row user-row';
+            rowDiv.innerHTML = `
+                <div class="message user-message">${text}</div>
+            `;
+            chatBody.appendChild(rowDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        // --- Chatbot Lead to EmailJS ---
+        function sendToEmailFromChat() {
+            const requestType = collectedData["Request"] || "General Inquiry";
+            const name = collectedData["Name"] || "N/A";
+            const phone = collectedData["Phone"] || "N/A";
+            const email = collectedData["Email"] || "N/A";
+            const company = collectedData["Company"] || "N/A";
+            const location = `${collectedData["Location"] || "N/A"} - ${collectedData["City"] || ""}`;
+
+            let emailBody = "";
+            const emailSubject = `New Chatbot Lead: ${requestType} - ${name}`;
+
+            switch (requestType) {
+                case "Air Compressor Quote":
+                    const kwPower = collectedData["KW_Power"] === "Custom" ? collectedData["Specific_KW"] : (collectedData["KW_Power"] || "N/A");
+                    emailBody = `📩 New inquiry received from CATE Website Chatbot.
+🔹 Inquiry Type: Quote for Air Compressor 💨
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+⚙️ Technical Requirements:
+- Operating Pressure: ${collectedData["Pressure"] || "N/A"}
+- Required Flow: ${collectedData["Flow"] || "N/A"}
+- Required Power: ${kwPower}
+
+📌 Please follow up with the customer.
+CATE Website Chatbot`;
+                    break;
+
+                case "Parts Quote":
+                    emailBody = `📩 New inquiry received from CATE Website Chatbot.
+🔹 Inquiry Type: Quote for Parts ⚙️
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+📦 Requested Parts / Details:
+- Compressor Brand: ${collectedData["Compressor_Brand"] || "N/A"}
+- Machine Model & Parts Needed: ${collectedData["Parts_Needed"] || "N/A"}
+
+📌 Please contact the customer with availability and quotation.
+CATE Website Chatbot`;
+                    break;
+
+                case "Service Quote":
+                    emailBody = `📩 New service request received from CATE Website Chatbot.
+🔹 Inquiry Type: Service Quote 🛠️
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+📋 Service Request:
+- Service Type: ${collectedData["Service_Type"] || "N/A"}
+- Machine Brand & Model: ${collectedData["Machine_Brand_Model"] || "N/A"}
+- Serial Number: ${collectedData["Serial_Number"] || "N/A"}
+
+📌 Please arrange customer follow-up.
+CATE Website Chatbot`;
+                    break;
+
+                case "Technical Support":
+                    emailBody = `⚠️ Technical support request received from CATE Website Chatbot.
+🔹 Inquiry Type: Technical Support 👨‍🔧
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+🩺 Issue Details:
+- Issue Description: ${collectedData["Technical_Issue"] || "N/A"}
+- Machine Brand & Model: ${collectedData["Machine_Brand_Model"] || "N/A"}
+- Serial Number: ${collectedData["Serial_Number"] || "N/A"}
+
+🚨 Please contact the customer urgently if needed.
+CATE Website Chatbot`;
+                    break;
+
+                case "Gas Generator Quote":
+                    emailBody = `📩 New Gas Generator inquiry received from CATE Website Chatbot.
+🔹 Inquiry Type: Gas Generator Quote ⚡
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+🏭 Requirement Details:
+- Gas Type: ${collectedData["Gas_Type"] || "N/A"}
+- Industrial Application: ${collectedData["Industrial_Application"] || "N/A"}
+- Discharge Flow: ${collectedData["Discharge_Flow"] || "N/A"}
+- Purity & Pressure: ${collectedData["Purity_And_Pressure"] || "N/A"}
+
+📌 Please provide suitable quotation and recommendation.
+CATE Website Chatbot`;
+                    break;
+
+                default:
+                    emailBody = `📩 New lead received from CATE Website Chatbot.
+🔹 Inquiry Type: ${requestType}
+
+👤 Customer Details:
+📛 Name: ${name}
+🏢 Company: ${company}
+📍 Location: ${location}
+📞 Phone: ${phone}
+✉️ Email: ${email}
+
+📌 Please follow up with the customer.
+CATE Website Chatbot`;
+                    break;
+            }
+
+            emailjs.send("service_1fvle88", "template_6arjrku", {
+                customer_name: name,
+                customer_email: email,
+                subject: emailSubject,
+                message_body: emailBody
+            }).then(function() {
+                console.log('Chatbot lead sent successfully to email!');
+            }, function(error) {
+                console.log('Failed to send chatbot lead...', error);
+            });
+        }
+
+        // --- Call Back Form to EmailJS ---
+        document.getElementById('callbackForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('fname').value;
+            const phone = document.getElementById('fphone').value;
+            const email = document.getElementById('femail').value;
+            const msg = document.getElementById('fmsg').value;
+
+            const now = new Date();
+            const formattedDate = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const formattedTime = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+            const submitTime = `${formattedDate} – ${formattedTime}`;
+
+            const btn = document.querySelector('.btn-submit-modern');
+            const originalText = btn.innerText;
+            btn.innerText = 'جاري الإرسال...';
+            
+            let emailBody = `Hello Team,\n\n`;
+            emailBody += `You have received a new Call Back Request from the CATE website.\n\n`;
+            emailBody += `━━━━━━━━━━━━━━━━━━\n`;
+            emailBody += `Customer Information\n`;
+            emailBody += `━━━━━━━━━━━━━━━━━━\n\n`;
+            emailBody += `👤 Full Name:\n${name}\n\n`;
+            emailBody += `📞 Phone Number:\n${phone}\n\n`;
+            emailBody += `📧 Email Address:\n${email}\n\n`;
+            emailBody += `💬 Message:\n${msg || 'No specific message provided.'}\n\n`;
+            emailBody += `━━━━━━━━━━━━━━━━━━\n`;
+            emailBody += `Request Details\n`;
+            emailBody += `━━━━━━━━━━━━━━━━━━\n\n`;
+            emailBody += `🕒 Submitted On:\n${submitTime}\n\n`;
+            emailBody += `🌐 Source:\nCATE Website – Request A Call Back Form\n\n`;
+            emailBody += `━━━━━━━━━━━━━━━━━━\n\n`;
+            emailBody += `Please contact the customer as soon as possible.\n\n`;
+            emailBody += `Best Regards,\n`;
+            emailBody += `CATE Website System`;
+
+            emailjs.send("service_1fvle88", "template_6arjrku", {
+                customer_name: name,
+                customer_email: email,
+                subject: `Website Inquiry: Call Back Request from ${name}`,
+                message_body: emailBody
+            }).then(() => {
+                showToast("تم إرسال طلب معاودة الاتصال بنجاح!");
+                btn.innerText = originalText;
+                this.reset();
+            }, (error) => {
+                alert("فشل في إرسال الطلب. يرجى المحاولة مرة أخرى.");
+                console.log('FAILED...', error);
+                btn.innerText = originalText;
+            });
+        });
+
+        // --- Custom Toast Notification ---
+        const cateToastHtml = `
+        <div id="cateToast" class="cate-toast">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="cateToastText" class="cate-toast-text">تم إرسال الرسالة بنجاح!</span>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', cateToastHtml);
+
+    </script>
+</body>
+</html>
